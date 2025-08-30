@@ -1,0 +1,31 @@
+# Dev Dockerfile for Next.js with pnpm
+FROM node:20-alpine
+
+# Install pnpm
+RUN corepack enable && corepack prepare pnpm@10.15.0 --activate
+
+WORKDIR /app
+
+# System deps for better Node compatibility on alpine
+RUN apk add --no-cache libc6-compat
+
+# Copy only package files first for faster installs
+COPY package.json pnpm-lock.yaml* .npmrc* ./
+
+# Install dependencies without running postinstall scripts
+RUN --mount=type=cache,target=/root/.pnpm-store pnpm install --ignore-scripts --frozen-lockfile
+
+# Copy the rest of the app
+COPY . .
+
+# Now generate Prisma Client (schema is available)
+RUN --mount=type=cache,target=/root/.pnpm-store pnpm prisma generate
+
+EXPOSE 3000
+ENV HOST=0.0.0.0
+ENV WATCHPACK_POLLING=true
+ENV CHOKIDAR_USEPOLLING=true
+ENV NODE_ENV=development
+ENV NEXT_TELEMETRY_DISABLED=1
+
+CMD ["pnpm", "dev", "--hostname", "0.0.0.0"]

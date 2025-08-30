@@ -1,0 +1,8 @@
+node_modules
+.next
+.git
+Dockerfile*
+dist
+build
+.env*
+.pnpm-store
